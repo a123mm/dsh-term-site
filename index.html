@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsh-term — 打开就是 Ubuntu</title>
+<meta name="description" content="自给自足的安卓 Linux 终端：内置 proot 与 ttyd，首次启动自动装好 Ubuntu 26.04 LTS，不依赖 Termux。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0f14'/%3E%3Ctext x='6' y='23' font-family='monospace' font-size='18' fill='%233fb950'%3E%26gt;_%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #111820;
+    --panel2: #0e141b;
+    --line: #1d2733;
+    --text: #c9d4de;
+    --dim: #8a97a4;
+    --green: #3fb950;
+    --green2: #7ee787;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(900px 400px at 50% -100px, rgba(63,185,80,.10), transparent 70%),
+      var(--bg);
+    color: var(--text);
+    font: 16px/1.65 -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  a { color: var(--green2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header { padding: 22px 0; }
+  .logo { font-family: var(--mono); font-size: 18px; color: var(--text); }
+  .logo b { color: var(--green2); }
+
+  .hero { padding: 34px 0 8px; text-align: center; }
+  .hero h1 {
+    font-family: var(--mono);
+    font-size: clamp(30px, 6vw, 52px);
+    line-height: 1.15;
+    margin: 0 0 14px;
+    color: #eef3f7;
+    letter-spacing: .5px;
+  }
+  .hero h1 .prompt { color: var(--green); }
+  .hero p.sub {
+    max-width: 640px; margin: 0 auto;
+    color: var(--dim); font-size: 17px;
+  }
+
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 30px 0 8px; }
+  .btn {
+    display: inline-block; padding: 13px 28px; border-radius: 10px;
+    font-family: var(--mono); font-size: 16px;
+    border: 1px solid var(--line); color: var(--text);
+    background: var(--panel); transition: transform .06s ease, border-color .15s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.primary {
+    background: var(--green); border-color: var(--green); color: #06130a; font-weight: 700;
+  }
+  .btn.primary:hover { text-decoration: none; filter: brightness(1.08); }
+  .btn:hover { border-color: var(--green); text-decoration: none; }
+  .meta { color: var(--dim); font-size: 13px; margin-top: 12px; font-family: var(--mono); }
+
+  .shot {
+    margin: 38px auto 0; max-width: 720px;
+    border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    background: var(--panel2);
+    box-shadow: 0 24px 80px rgba(0,0,0,.55);
+  }
+  .shot .bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .shot .dot { width: 11px; height: 11px; border-radius: 50%; background: #2a3644; }
+  .shot .t { margin-left: 8px; font-family: var(--mono); font-size: 13px; color: var(--dim); }
+  .shot img { display: block; width: 100%; height: auto; }
+
+  section { padding: 56px 0 0; }
+  h2 {
+    font-family: var(--mono); font-size: 22px; color: #eef3f7;
+    margin: 0 0 20px; font-weight: 600;
+  }
+  h2::before { content: "$ "; color: var(--green); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px 18px 16px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 16px; color: #dfe8f0; }
+  .card h3 .k { font-family: var(--mono); color: var(--green); margin-right: 6px; }
+  .card p { margin: 0; color: var(--dim); font-size: 14px; }
+
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  ol.steps li {
+    counter-increment: s; position: relative;
+    padding: 14px 16px 14px 56px; margin-bottom: 12px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    color: var(--text);
+  }
+  ol.steps li::before {
+    content: counter(s); position: absolute; left: 16px; top: 14px;
+    width: 26px; height: 26px; border-radius: 50%;
+    font-family: var(--mono); font-size: 14px; line-height: 26px; text-align: center;
+    background: rgba(63,185,80,.14); color: var(--green2); border: 1px solid rgba(63,185,80,.35);
+  }
+  ol.steps code {
+    font-family: var(--mono); font-size: 13px;
+    background: var(--panel2); border: 1px solid var(--line);
+    padding: 1px 6px; border-radius: 6px; color: var(--green2);
+  }
+
+  .note {
+    margin-top: 16px; padding: 14px 16px; border-radius: 12px;
+    border: 1px dashed var(--line); background: transparent; color: var(--dim); font-size: 14px;
+  }
+  .note b { color: var(--text); }
+
+  footer {
+    margin-top: 70px; padding: 26px 0 40px; border-top: 1px solid var(--line);
+    color: var(--dim); font-size: 13px; font-family: var(--mono);
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  @media (max-width: 560px) {
+    .hero { padding-top: 20px; }
+    .hero p.sub { font-size: 15px; }
+    section { padding-top: 42px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="logo"><b>dsh-term</b> — Ubuntu on Android</div>
+  </header>
+
+  <div class="hero">
+    <h1><span class="prompt">$</span> 打开就是 Ubuntu</h1>
+    <p class="sub">
+      一个自给自足的安卓 Linux 终端。App 自带 proot 与 ttyd，
+      首次启动自动装好 Ubuntu 26.04 LTS，不依赖 Termux，也不需要电脑。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="term.apk" download>下载 APK</a>
+      <a class="btn" href="https://github.com/a123mm/dsh-term">源码仓库</a>
+    </div>
+    <div class="meta">v6.0 · 4.2 MB · Android 8.0+ · arm64</div>
+  </div>
+
+  <div class="shot">
+    <div class="bar">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span class="t">root@localhost:~# cat /etc/os-release</span>
+    </div>
+    <img src="hero.png" alt="dsh-term 终端界面：Ubuntu 26.04.1 LTS，底部按键条有 ESC / TAB / ^B / ^C / ^D 和方向键">
+  </div>
+
+  <section>
+    <h2>特性</h2>
+    <div class="grid">
+      <div class="card">
+        <h3><span class="k">01</span>零依赖</h3>
+        <p>proot、ttyd 和全部运行库都打包在 APK 里。装上就能用，不经过 Termux，不 root。</p>
+      </div>
+      <div class="card">
+        <h3><span class="k">02</span>真 Ubuntu</h3>
+        <p>自动下载并解包 Ubuntu 26.04 LTS (arm64) 官方 base 根文件系统，apt 直接可用。</p>
+      </div>
+      <div class="card">
+        <h3><span class="k">03</span>中文开箱即用</h3>
+        <p>首次启动自动安装中文语言包，bash、apt、dpkg 的提示都是中文。</p>
+      </div>
+      <div class="card">
+        <h3><span class="k">04</span>会话不丢</h3>
+        <p>shell 跑在 tmux 里，切到后台再回来，正在跑的会话还在。</p>
+      </div>
+      <div class="card">
+        <h3><span class="k">05</span>手机专用按键条</h3>
+        <p>底部常驻 ESC / TAB / ^B / ^C / ^D / 方向键，软键盘之外的操作也顺手。</p>
+      </div>
+      <div class="card">
+        <h3><span class="k">06</span>开源</h3>
+        <p>源码与构建脚本在 GitHub 上，基于 proot、ttyd、xterm.js 等开源项目。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>安装</h2>
+    <ol class="steps">
+      <li>下载 <code>term.apk</code> 并安装（系统可能会提示「允许安装未知来源的应用」）。</li>
+      <li>首次打开时保持 App 在前台并联网：它会从清华镜像下载约 35 MB 的 Ubuntu 根文件系统，然后自动配置中文环境。</li>
+      <li>看到 <code>root@localhost:~#</code> 就好了，直接 <code>apt update</code> 开始用。</li>
+    </ol>
+    <div class="note">
+      <b>已知限制：</b>部分机型（如华为）会限制后台应用的网络与进程，长时间在后台可能丢失会话。建议出现在前台时安装软件包；下载请保持屏幕亮着。
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 a123mm · dsh-term</span>
+    <span>proot · ttyd · xterm.js</span>
+  </footer>
+</div>
+
+</body>
+</html>
